@@ -1,0 +1,10 @@
+{
+  "name": "sleeper-wrapped",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:vercel": "vercel dev"
+  }
+}
