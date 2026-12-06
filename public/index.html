@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sleeper Wrapped</title>
+<style>
+:root{
+  --bg:#07070c;--card:#14141f;--text:#f6f4ff;--muted:#9d9bb3;--purple:#a78bfa;--pink:#f0abfc;--lime:#bef264;
+  --line:#2c2a3d;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:16px/1.4 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -10%,#3b2b6d 0,transparent 55%),var(--bg);pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:calc(12px + var(--safe-top)) 16px calc(10px + var(--safe-bottom))}
+.brand{font-size:11px;letter-spacing:.28em;font-weight:800;color:var(--purple);margin-bottom:8px}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.screen.hidden{display:none!important}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px}
+.lead{color:var(--muted);font-size:15px;margin:0 0 20px;max-width:36ch}
+.field label{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.field input,.field select{width:100%;padding:14px 14px;border-radius:14px;border:1px solid var(--line);background:#0e0e16;color:var(--text);font:inherit;appearance:none}
+.field input:focus,.field select:focus{outline:2px solid #5b4a99;outline-offset:1px}
+.field{margin-bottom:12px}
+button.btn{width:100%;padding:15px 18px;border:0;border-radius:999px;font:inherit;font-weight:800;background:var(--lime);color:#141414;margin-top:6px}
+button.btn:disabled{opacity:.45}
+button.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.status{font-size:13px;color:var(--muted);min-height:2.5em;margin-top:10px}
+.status.error{color:#ffb0b0}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #666;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.deck{flex:1;display:flex;flex-direction:column;min-height:0;margin:0 -16px}
+.deck-top{display:flex;align-items:center;justify-content:space-between;padding:0 16px 8px;gap:10px}
+.deck-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck-actions{display:flex;gap:8px}
+.deck-actions button{padding:8px 12px;font-size:12px;font-weight:700;border-radius:99px;border:1px solid var(--line);background:#12121c;color:var(--text)}
+.dots{display:flex;gap:5px;justify-content:center;padding:6px 0 4px}
+.dots i{width:6px;height:6px;border-radius:99px;background:#3a3850;transition:transform .2s,background .2s}
+.dots i.on{background:var(--lime);transform:scale(1.25)}
+.viewport{flex:1;position:relative;touch-action:pan-y;min-height:0}
+.track{height:100%;display:flex;transition:transform .42s cubic-bezier(.25,.8,.25,1);will-change:transform}
+.slide{flex:0 0 100%;height:100%;padding:12px 16px 8px;display:flex;align-items:stretch}
+.slide-inner{width:100%;border-radius:28px;padding:22px 20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid #3a2f5a}
+.slide-inner::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-60px;bottom:-80px;background:radial-gradient(circle,rgba(240,171,252,.35),transparent 70%);filter:blur(2px);pointer-events:none}
+.slide-inner.theme-purple{background:linear-gradient(155deg,#3d2468,#18243f 55%,#111122)}
+.slide-inner.theme-lime{background:linear-gradient(155deg,#274d20,#14283a 50%,#101018);--accent:var(--lime)}
+.slide-inner.theme-pink{background:linear-gradient(155deg,#5b204f,#1a2148 52%,#101018)}
+.slide-inner.theme-dark{background:linear-gradient(155deg,#1a1a28,#0d1018)}
+.eyebrow{font-size:11px;letter-spacing:.2em;font-weight:800;color:#d9c7ff;text-transform:uppercase}
+.eyebrow.lime{color:#d7f7a0}
+.slide h2{font-size:clamp(26px,7vw,36px);line-height:1.05;margin:10px 0 6px;letter-spacing:-.03em;max-width:14ch}
+.stat{font-size:clamp(44px,14vw,72px);font-weight:900;letter-spacing:-.06em;line-height:1;margin:8px 0}
+.sub{color:#d8d2ef;font-size:14px;margin:0;max-width:32ch}
+.sub.muted{color:var(--muted)}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tag{font-size:11px;font-weight:700;padding:6px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.18);color:#eee}
+.playerline{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.playerline:last-child{border:0}
+.playerline b{font-variant-numeric:tabular-nums}
+.share-card{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;margin-top:10px}
+.share-card p{margin:0 0 8px;font-size:14px;line-height:1.45}
+.navhint{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 0}
+.tapzones{position:absolute;inset:0;display:flex;pointer-events:none}
+.tapzones button{flex:1;border:0;background:transparent;pointer-events:auto;cursor:default}
+footer{font-size:10px;color:#6f6d82;text-align:center;padding-top:6px}
+@media(min-height:700px){.slide-inner{padding:28px 22px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">SLEEPER WRAPPED</div>
+
+  <section id="screenSetup" class="screen">
+    <h1>Your season,<br>in slides.</h1>
+    <p class="lead">Paste a public Sleeper league ID, pick your team, and swipe through your recap. No login required.</p>
+    <div class="field">
+      <label for="leagueIdInput">League ID</label>
+      <input id="leagueIdInput" inputmode="numeric" autocomplete="off" placeholder="18-digit Sleeper league ID">
+    </div>
+    <div class="field">
+      <label for="teamSelect">Your team</label>
+      <select id="teamSelect" disabled><option value="">Load league to choose a team</option></select>
+    </div>
+    <button class="btn" id="loadBtn" type="button">Load my recap</button>
+    <div id="status" class="status">Uses read-only Sleeper data through a small server proxy.</div>
+    <footer>Fan project — not affiliated with Sleeper.</footer>
+  </section>
+
+  <section id="screenDeck" class="screen deck hidden">
+    <div class="deck-top">
+      <div class="deck-meta" id="deckMeta"></div>
+      <div class="deck-actions">
+        <button type="button" id="shareBtn">Share</button>
+        <button type="button" id="backBtn">Edit</button>
+      </div>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="viewport" id="viewport">
+      <div class="track" id="track"></div>
+      <div class="tapzones" aria-hidden="true">
+        <button type="button" id="tapPrev" tabindex="-1"></button>
+        <button type="button" id="tapNext" tabindex="-1"></button>
+      </div>
+    </div>
+    <p class="navhint">Swipe or tap sides · <span id="slideCounter">1 / 1</span></p>
+  </section>
+</div>
+
+<script>
+const API = '/api/sleeper?path=';
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let slideIndex = 0;
+let slideCount = 0;
+let activeLeagueId = '';
+let leagueBundle = null;
+let selectedRosterId = '';
+let injuryRows = null;
+let injuryError = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmt(n) {
+  return Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+}
+function setStatus(html, isError = false) {
+  const el = $('status');
+  el.innerHTML = html;
+  el.classList.toggle('error', isError);
+}
+
+async function get(path, { timeoutMs = 45000 } = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(API + encodeURIComponent(path), {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    clearTimeout(t);
+  if (e?.name === 'AbortError') throw new Error('Sleeper took too long — try again in a moment.');
+    throw new Error(`Network error (${e?.message || 'offline'})`);
+  }
+  clearTimeout(t);
+  if (res.status === 404) throw new Error('League not found. Check the ID — it must be a public league.');
+  if (!res.ok) throw new Error(`Sleeper returned ${res.status} for ${path}`);
+  const text = await res.text();
+  if (!text || text === 'null') throw new Error('League not found or not accessible.');
+  return JSON.parse(text);
+}
+
+function teamName(rosterId, users = leagueBundle?.users, rosters = leagueBundle?.rosters) {
+  const r = (rosters || []).find((x) => x.roster_id === rosterId);
+  const u = (users || []).find((x) => x.user_id === r?.owner_id);
+  return u?.metadata?.team_name || u?.display_name || `Team ${rosterId}`;
+}
+
+function ptsFromRosterSettings(s = {}) {
+  return (s.fpts || 0) + (s.fpts_decimal || 0) / 100;
+}
+function paFromRosterSettings(s = {}) {
+  return (s.fpts_against || 0) + (s.fpts_against_decimal || 0) / 100;
+}
+
+function buildGamesByWeek() {
+  const games = [];
+  leagueBundle.matchups.forEach((weekData, idx) => {
+    const week = idx + 1;
+    const buckets = {};
+    weekData.forEach((m) => {
+      if (m.matchup_id == null) return;
+      (buckets[m.matchup_id] ||= []).push(m);
+    });
+    Object.values(buckets).forEach((pair) => {
+      if (pair.length !== 2) return;
+      const [a, b] = pair;
+      const pa = Number(a.points ?? a.custom_points);
+      const pb = Number(b.points ?? b.custom_points);
+      if (!Number.isFinite(pa) || !Number.isFinite(pb)) return;
+      games.push({ week, a: a.roster_id, b: b.roster_id, pa, pb, margin: Math.abs(pa - pb) });
+    });
+  });
+  return games;
+}
+
+function computeAllPlay(teams, games) {
+  const byWeek = {};
+  games.forEach((g) => {
+    (byWeek[g.week] ||= []).push({ id: g.a, pts: g.pa }, { id: g.b, pts: g.pb });
+  });
+  const allPlay = Object.fromEntries(teams.map((t) => [t.id, { expected: 0, weeks: 0 }]));
+  Object.values(byWeek).forEach((rows) => {
+    teams.forEach((t) => {
+      const mine = rows.find((x) => x.id === t.id);
+      if (!mine) return;
+      const others = rows.filter((x) => x.id !== t.id);
+      if (!others.length) return;
+      allPlay[t.id].expected += others.filter((x) => mine.pts > x.pts).length + others.filter((x) => mine.pts === x.pts).length * 0.5;
+      allPlay[t.id].weeks += others.length;
+    });
+  });
+  teams.forEach((t) => {
+    t.allPlayWins = allPlay[t.id].expected / Math.max(1, teams.length - 1);
+    t.luck = t.wins - t.allPlayWins;
+  });
+}
+
+function scorePlayerStats(stats, scoring) {
+  let total = 0;
+  let found = false;
+  for (const [k, mult] of Object.entries(scoring || {})) {
+    const v = Number(stats?.[k]);
+    if (Number.isFinite(v)) {
+      total += v * Number(mult);
+      if (v !== 0) found = true;
+    }
+  }
+  return found ? total : null;
+}
+
+function buildTeamRecap(rosterId) {
+  const roster = leagueBundle.rosters.find((r) => r.roster_id === rosterId);
+  const s = roster?.settings || {};
+  const name = teamName(rosterId);
+  const games = leagueBundle.games;
+  const myGames = games
+    .filter((g) => g.a === rosterId || g.b === rosterId)
+    .map((g) => {
+      const mine = g.a === rosterId ? g.pa : g.pb;
+      const theirs = g.a === rosterId ? g.pb : g.pa;
+      const opp = g.a === rosterId ? g.b : g.a;
+      return { week: g.week, pts: mine, oppPts: theirs, opp, won: mine > theirs, tie: mine === theirs, margin: mine - theirs };
+    })
+    .sort((a, b) => a.week - b.week);
+
+  const weeksPlayed = myGames.length;
+  const wins = s.wins || myGames.filter((x) => x.won).length;
+  const losses = s.losses || myGames.filter((x) => !x.won && !x.tie).length;
+  const ties = s.ties || myGames.filter((x) => x.tie).length;
+  const points = ptsFromRosterSettings(s) || myGames.reduce((z, x) => z + x.pts, 0);
+  const against = paFromRosterSettings(s) || myGames.reduce((z, x) => z + x.oppPts, 0);
+
+  const teams = leagueBundle.teams;
+  const pfRank = [...teams].sort((a, b) => b.points - a.points).findIndex((t) => t.id === rosterId) + 1;
+  const recordSorted = [...teams].sort((a, b) => b.wins - a.wins || b.points - a.points);
+  const finishRank = recordSorted.findIndex((t) => t.id === rosterId) + 1;
+
+  const scoredWeeks = myGames.filter((x) => x.pts > 0);
+  const bestWeek = scoredWeeks.length ? [...scoredWeeks].sort((a, b) => b.pts - a.pts)[0] : null;
+  const worstWeek = scoredWeeks.length ? [...scoredWeeks].sort((a, b) => a.pts - b.pts)[0] : null;
+
+  const winsOnly = myGames.filter((x) => x.won);
+  const lossesOnly = myGames.filter((x) => !x.won && !x.tie);
+  const blowout = winsOnly.length ? [...winsOnly].sort((a, b) => b.margin - a.margin)[0] : null;
+  const heartbreak = lossesOnly.length ? [...lossesOnly].sort((a, b) => a.margin - b.margin)[0] : null;
+
+  const playerPts = {};
+  leagueBundle.matchups.forEach((weekData, idx) => {
+    const week = idx + 1;
+    const row = weekData.find((m) => m.roster_id === rosterId);
+    if (!row?.starters?.length) return;
+    row.starters.forEach((pid) => {
+      const p = Number(row.players_points?.[pid] ?? row.starters_points?.[pid]);
+      if (!Number.isFinite(p)) return;
+      (playerPts[pid] ||= { total: 0, weeks: 0, best: 0, bestWeek: week }).total += p;
+      playerPts[pid].weeks += 1;
+      if (p > playerPts[pid].best) {
+        playerPts[pid].best = p;
+        playerPts[pid].bestWeek = week;
+      }
+    });
+  });
+
+  const topPlayers = Object.entries(playerPts)
+    .map(([pid, v]) => ({
+      id: pid,
+      name: leagueBundle.playerMap?.[pid]?.full_name || pid,
+      pos: leagueBundle.playerMap?.[pid]?.position || '',
+      ...v,
+    }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
+
+  const myTx = leagueBundle.allTx.filter(
+    (tx) =>
+      tx.status === 'complete' &&
+      ((tx.roster_ids || []).includes(rosterId) ||
+        Object.values(tx.adds || {}).includes(rosterId) ||
+        Object.values(tx.drops || {}).includes(rosterId))
+  );
+
+  const trades = myTx.filter((tx) => tx.type === 'trade');
+  const adds = myTx.flatMap((tx) =>
+    Object.entries(tx.adds || {})
+      .filter(([, rid]) => rid === rosterId)
+      .map(([pid]) => ({ pid, week: tx._leagueWeek, tx }))
+  );
+
+  const addScores = adds.map((a) => {
+    let after = 0;
+    leagueBundle.matchups.forEach((weekData, idx) => {
+      const week = idx + 1;
+      if (week < a.week) return;
+      const row = weekData.find((m) => m.roster_id === rosterId);
+      if (!row?.starters?.includes(a.pid)) return;
+      const p = Number(row.players_points?.[a.pid]);
+      if (Number.isFinite(p)) after += p;
+    });
+    return { ...a, name: leagueBundle.playerMap?.[a.pid]?.full_name || a.pid, points: after };
+  });
+  const bestAdd = addScores.sort((a, b) => b.points - a.points)[0];
+  const worstDrop = myTx
+    .flatMap((tx) =>
+      Object.entries(tx.drops || {})
+        .filter(([, rid]) => rid === rosterId)
+        .map(([pid]) => ({
+          pid,
+          week: tx._leagueWeek,
+          name: leagueBundle.playerMap?.[pid]?.full_name || pid,
+        }))
+    )
+    .slice(-1)[0];
+
+  const team = teams.find((t) => t.id === rosterId) || {};
+  return {
+    rosterId,
+    name,
+    wins,
+    losses,
+    ties,
+    points,
+    against,
+    pfRank,
+    finishRank,
+    teamCount: teams.length,
+    weeksPlayed,
+    bestWeek,
+    worstWeek,
+    blowout,
+    heartbreak,
+    topPlayers,
+    trades: trades.length,
+    bestAdd,
+    worstDrop,
+    luck: team.luck ?? 0,
+    allPlayWins: team.allPlayWins ?? 0,
+    inProgress: leagueBundle.league.status === 'in_season',
+    season: leagueBundle.league.season,
+    leagueName: leagueBundle.league.name,
+  };
+}
+
+function normalizeName(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+async function loadInjuries(season) {
+  injuryRows = null;
+  injuryError = null;
+  try {
+    const res = await fetch(`/api/injuries?season=${encodeURIComponent(season)}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    injuryRows = parseCsv(text);
+  } catch (e) {
+    injuryError = e.message || String(e);
+    injuryRows = [];
+  }
+}
+
+function parseCsv(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((x) => x.trim());
+  if (lines.length < 2) return [];
+  const parseLine = (line) => {
+    let out = [];
+    let v = '';
+    let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && q && line[i + 1] === '"') {
+        v += '"';
+        i++;
+      } else if (c === '"') q = !q;
+      else if (c === ',' && !q) {
+        out.push(v);
+        v = '';
+      } else v += c;
+    }
+    out.push(v);
+    return out;
+  };
+  const headers = parseLine(lines[0]).map((x) => x.trim().toLowerCase());
+  return lines
+    .slice(1)
+    .map((line) => {
+      const vals = parseLine(line);
+      return Object.fromEntries(headers.map((h, i) => [h, (vals[i] || '').trim()]));
+    })
+    .filter((r) => r.week && (r.player_name || r.full_name));
+}
+
+function injuryCountForRoster(rosterId) {
+  if (!injuryRows?.length || !leagueBundle) return null;
+  const byGsis = {};
+  const byName = {};
+  Object.values(leagueBundle.playerMap || {}).forEach((p) => {
+    if (p.gsis_id) byGsis[p.gsis_id] = p;
+    if (p.full_name) byName[normalizeName(p.full_name)] = p;
+  });
+  const roster = leagueBundle.rosters.find((r) => r.roster_id === rosterId);
+  const playerSet = new Set(roster?.players || []);
+  let hits = 0;
+  injuryRows.forEach((r) => {
+    const season = Number(r.season || leagueBundle.league.season);
+    if (season !== Number(leagueBundle.league.season)) return;
+    const designation = String(r.report_status || '').toLowerCase();
+    if (!['out', 'ir', 'injured reserve', 'doubtful'].includes(designation)) return;
+    const pname = r.player_name || r.full_name;
+    const p = (r.gsis_id && byGsis[r.gsis_id]) || byName[normalizeName(pname)];
+    if (p?.player_id && playerSet.has(p.player_id)) hits++;
+  });
+  return hits;
+}
+
+function slideHtml(theme, eyebrow, title, stat, sub, extra = '') {
+  return `<article class="slide"><div class="slide-inner theme-${theme}"><div><div class="eyebrow">${eyebrow}</div><h2>${title}</h2><div class="stat">${stat}</div><p class="sub">${sub}</p>${extra}</div><p class="sub muted">Sleeper Wrapped</p></div></article>`;
+}
+
+function buildSlides(rec) {
+  const slides = [];
+  const prog = rec.inProgress ? 'Season in progress — stats update each week.' : 'Regular season in the books.';
+
+  slides.push(
+    slideHtml(
+      'purple',
+      `${rec.season} · ${esc(rec.leagueName)}`,
+      `${esc(rec.name)}`,
+      'Wrapped',
+      prog,
+      `<div class="tagrow"><span class="tag">${rec.weeksPlayed} weeks scored</span><span class="tag">${rec.teamCount} teams</span></div>`
+    )
+  );
+
+  slides.push(
+    slideHtml(
+      'lime',
+      'The record',
+      'Win–loss',
+      `${rec.wins}-${rec.losses}${rec.ties ? `-${rec.ties}` : ''}`,
+      `Finished #${rec.finishRank} by record · #${rec.pfRank} in points scored`
+    )
+  );
+
+  slides.push(
+    slideHtml('pink', 'Points for', 'You scored', fmt(rec.points), `Ranked ${rec.pfRank} of ${rec.teamCount} in total PF`)
+  );
+
+  const paRank = [...leagueBundle.teams].sort((a, b) => b.against - a.against).findIndex((t) => t.id === rec.rosterId) + 1;
+  const luckLabel = rec.luck >= 0 ? `+${fmt(rec.luck)} wins vs all-play` : `${fmt(rec.luck)} wins vs all-play`;
+  slides.push(
+    slideHtml(
+      'purple',
+      'Points against',
+      'Opponents scored',
+      fmt(rec.against),
+      `PA rank ${paRank}/${rec.teamCount} · ${luckLabel} (${fmt(rec.allPlayWins)} all-play wins)`
+    )
+  );
+
+  if (rec.bestWeek) {
+    slides.push(
+      slideHtml(
+        'lime',
+        `Week ${rec.bestWeek.week}`,
+        'Best week',
+        fmt(rec.bestWeek.pts),
+        `vs ${esc(teamName(rec.bestWeek.opp))} · they put up ${fmt(rec.bestWeek.oppPts)}`
+      )
+    );
+  }
+  if (rec.worstWeek && rec.worstWeek.week !== rec.bestWeek?.week) {
+    slides.push(
+      slideHtml(
+        'dark',
+        `Week ${rec.worstWeek.week}`,
+        'Tough week',
+        fmt(rec.worstWeek.pts),
+        `vs ${esc(teamName(rec.worstWeek.opp))} · still showed up`
+      )
+    );
+  }
+  if (rec.blowout) {
+    slides.push(
+      slideHtml(
+        'pink',
+        `Week ${rec.blowout.week}`,
+        'Biggest win',
+        `+${fmt(rec.blowout.margin)}`,
+        `${fmt(rec.blowout.pts)} vs ${esc(teamName(rec.blowout.opp))} (${fmt(rec.blowout.oppPts)})`
+      )
+    );
+  }
+  if (rec.heartbreak) {
+    slides.push(
+      slideHtml(
+        'purple',
+        `Week ${rec.heartbreak.week}`,
+        'Closest loss',
+        fmt(Math.abs(rec.heartbreak.margin)),
+        `Lost ${fmt(rec.heartbreak.pts)}–${fmt(rec.heartbreak.oppPts)} to ${esc(teamName(rec.heartbreak.opp))}`
+      )
+    );
+  }
+
+  const playerLines = rec.topPlayers
+    .slice(0, 3)
+    .map((p, i) => `<div class="playerline"><span>${i + 1}. ${esc(p.name)} <span class="muted">${esc(p.pos)}</span></span><b>${fmt(p.total)}</b></div>`)
+    .join('');
+  slides.push(
+    `<article class="slide"><div class="slide-inner theme-dark"><div><div class="eyebrow lime">Starters</div><h2>Top weapons</h2>${playerLines || '<p class="sub">No starter scoring yet this season.</p>'}</div><p class="sub muted">Starter points per matchup</p></div></article>`
+  );
+
+  if (rec.bestAdd && rec.bestAdd.points > 0) {
+    slides.push(
+      slideHtml(
+        'lime',
+        `Week ${rec.bestAdd.week} add`,
+        'Waiver gem',
+        fmt(rec.bestAdd.points),
+        `${esc(rec.bestAdd.name)} production in your lineup after the add`
+      )
+    );
+  } else {
+    slides.push(slideHtml('dark', 'Waivers', 'Wire quiet?', '—', addsBlurb(rec) || 'No major adds with lineup payoff yet.'));
+  }
+
+  slides.push(
+    slideHtml('pink', 'Trades', rec.trades ? `${rec.trades} deal${rec.trades > 1 ? 's' : ''}` : 'Zero trades', rec.trades ? 'You negotiated.' : 'You stood pat.', rec.trades ? '' : '<div class="tagrow"><span class="tag">Trade deadline survivor</span></div>')
+  );
+
+  const inj = injuryCountForRoster(rec.rosterId);
+  if (inj != null && inj > 0) {
+    slides.push(slideHtml('purple', 'Injury report', 'Out / IR weeks', String(inj), 'Rostered players matched weekly Out/IR/Doubtful reports (nflverse).'));
+  }
+
+  const summary = `${rec.season} ${rec.name}: ${rec.wins}-${rec.losses}, ${fmt(rec.points)} PF (#${rec.pfRank}), ${rec.inProgress ? 'season rolling' : `finished #${rec.finishRank}`}.`;
+  slides.push(
+    `<article class="slide"><div class="slide-inner theme-purple"><div><div class="eyebrow">Share card</div><h2>That's your season</h2><div class="share-card" id="shareCard"><p>${esc(summary)}</p><p class="sub muted">Copy link or share text with your league.</p></div></div><button type="button" class="btn" id="copySummaryBtn">Copy summary</button></div></article>`
+  );
+
+  return slides;
+}
+
+function addsBlurb(rec) {
+  if (!rec.bestAdd) return '';
+  return `${esc(rec.bestAdd.name)} was added in week ${rec.bestAdd.week}.`;
+}
+
+function goSlide(i) {
+  slideIndex = Math.max(0, Math.min(slideCount - 1, i));
+  $('track').style.transform = `translateX(${-slideIndex * 100}%)`;
+  [...$('dots').children].forEach((d, idx) => d.classList.toggle('on', idx === slideIndex));
+  $('slideCounter').textContent = `${slideIndex + 1} / ${slideCount}`;
+}
+
+function bindDeck() {
+  const vp = $('viewport');
+  let startX = 0;
+  let dragging = false;
+  vp.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+    dragging = true;
+  }, { passive: true });
+  vp.addEventListener('touchend', (e) => {
+    if (!dragging) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    if (dx < -50) goSlide(slideIndex + 1);
+    else if (dx > 50) goSlide(slideIndex - 1);
+    dragging = false;
+  });
+  $('tapPrev').addEventListener('click', () => goSlide(slideIndex - 1));
+  $('tapNext').addEventListener('click', () => goSlide(slideIndex + 1));
+  window.addEventListener('keydown', (e) => {
+    if ($('screenDeck').classList.contains('hidden')) return;
+    if (e.key === 'ArrowRight') goSlide(slideIndex + 1);
+    if (e.key === 'ArrowLeft') goSlide(slideIndex - 1);
+  });
+}
+
+function showDeck(rec) {
+  const slides = buildSlides(rec);
+  slideCount = slides.length;
+  slideIndex = 0;
+  $('track').innerHTML = slides.join('');
+  $('dots').innerHTML = slides.map((_, i) => `<i aria-hidden="true"></i>`).join('');
+  $('deckMeta').textContent = `${rec.leagueName} · ${rec.name}`;
+  goSlide(0);
+  $('screenSetup').classList.add('hidden');
+  $('screenDeck').classList.remove('hidden');
+  const copyBtn = $('copySummaryBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const text = $('shareCard')?.innerText?.trim() || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => (copyBtn.textContent = 'Copy summary'), 1500);
+      } catch {
+        copyBtn.textContent = 'Copy failed';
+      }
+    });
+  }
+}
+
+async function loadLeague() {
+  const leagueId = $('leagueIdInput').value.trim();
+  if (!/^\d{8,30}$/.test(leagueId)) {
+    setStatus('Enter a valid numeric Sleeper league ID (usually 18 digits).', true);
+    $('leagueIdInput').focus();
+    return;
+  }
+  activeLeagueId = leagueId;
+  $('loadBtn').disabled = true;
+  setStatus('<span class="spinner"></span>Loading league…');
+
+  try {
+    const leaguePath = `/league/${encodeURIComponent(leagueId)}`;
+    const league = await get(leaguePath);
+    if (!league?.league_id) throw new Error('League not found.');
+
+    setStatus('<span class="spinner"></span>Loading rosters & matchups…');
+    const playoffStart = Number(league.settings?.playoff_week_start || 15);
+    const maxWeek = Math.min(18, Math.max(1, playoffStart - 1));
+    const weeks = Array.from({ length: maxWeek }, (_, i) => i + 1);
+
+    const [users, rosters, drafts, playerMap, matchups, transactions] = await Promise.all([
+      get(`${leaguePath}/users`),
+      get(`${leaguePath}/rosters`),
+      get(`${leaguePath}/drafts`).catch(() => []),
+      get('/players/nfl'),
+      Promise.all(weeks.map((w) => get(`${leaguePath}/matchups/${w}`).catch(() => []))),
+      Promise.all(weeks.map((w) => get(`${leaguePath}/transactions/${w}`).catch(() => []))),
+    ]);
+
+    if (!rosters?.length) throw new Error('This league has no teams yet.');
+
+    transactions.forEach((weekTx, idx) => weekTx.forEach((tx) => (tx._leagueWeek = idx + 1)));
+    const allTx = transactions.flat();
+
+    const teams = rosters.map((r) => ({
+      id: r.roster_id,
+      name: teamName(r.roster_id, users, rosters),
+      wins: r.settings?.wins || 0,
+      losses: r.settings?.losses || 0,
+      ties: r.settings?.ties || 0,
+      points: ptsFromRosterSettings(r.settings),
+      against: paFromRosterSettings(r.settings),
+    }));
+
+    leagueBundle = {
+      league,
+      users,
+      rosters,
+      drafts,
+      playerMap,
+      matchups,
+      allTx,
+      teams,
+      maxWeek,
+    };
+    leagueBundle.games = buildGamesByWeek();
+    computeAllPlay(teams, leagueBundle.games);
+
+    const select = $('teamSelect');
+    select.innerHTML = teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    select.disabled = false;
+
+    const urlTeam = new URLSearchParams(location.search).get('team');
+    const pick = teams.some((t) => String(t.id) === urlTeam) ? urlTeam : String(teams[0].id);
+    select.value = pick;
+    selectedRosterId = pick;
+
+    setStatus('<span class="spinner"></span>Loading injury context…');
+    await loadInjuries(String(league.season || ''));
+    const rec = buildTeamRecap(Number(selectedRosterId));
+    showDeck(rec);
+    setStatus(`Loaded ${league.name || 'league'} · ${teams.length} teams.`);
+    updateUrl();
+  } catch (e) {
+    setStatus(`Could not load: ${esc(e.message || String(e))}`, true);
+    $('screenDeck').classList.add('hidden');
+    $('screenSetup').classList.remove('hidden');
+  } finally {
+    $('loadBtn').disabled = false;
+  }
+}
+
+function updateUrl() {
+  const url = new URL(location.href);
+  if (activeLeagueId) url.searchParams.set('league', activeLeagueId);
+  if (selectedRosterId) url.searchParams.set('team', selectedRosterId);
+  history.replaceState({}, '', url);
+}
+
+$('loadBtn').addEventListener('click', loadLeague);
+$('leagueIdInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') loadLeague();
+});
+$('teamSelect').addEventListener('change', (e) => {
+  selectedRosterId = e.target.value;
+  if (leagueBundle && selectedRosterId) {
+    showDeck(buildTeamRecap(Number(selectedRosterId)));
+    updateUrl();
+  }
+});
+$('backBtn').addEventListener('click', () => {
+  $('screenDeck').classList.add('hidden');
+  $('screenSetup').classList.remove('hidden');
+});
+$('shareBtn').addEventListener('click', async () => {
+  const url = new URL(location.href);
+  if (activeLeagueId) url.searchParams.set('league', activeLeagueId);
+  if (selectedRosterId) url.searchParams.set('team', selectedRosterId);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $('shareBtn').textContent = 'Copied';
+    setTimeout(() => ($('shareBtn').textContent = 'Share'), 1500);
+  } catch {
+    $('shareBtn').textContent = 'Copy URL manually';
+  }
+});
+
+bindDeck();
+
+const params = new URLSearchParams(location.search);
+if (params.get('league')) {
+  $('leagueIdInput').value = params.get('league');
+  loadLeague();
+}
+</script>
+</body>
+</html>
